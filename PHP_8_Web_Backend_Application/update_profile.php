@@ -6,17 +6,19 @@
  * GitHub: https://github.com/0dh4m
  */
 
-session_start();
+require 'includes/security.php';
+start_secure_session();
+require_csrf();
 require 'includes/db.php';
 
 if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
+    header("Location: auth/login.php");
     exit();
 }
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $user_id = $_SESSION['user_id']; // استخدام ID المستخدم الحقيقي من الجلسة
-    $name = htmlspecialchars($_POST['name']);
+    $name = trim($_POST['name']);
     $weight = floatval($_POST['weight']);
     $height = floatval($_POST['height']);
     $age = intval($_POST['age']);
@@ -30,7 +32,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         if (in_array($ext, $allowed)) {
             if (!is_dir('uploads')) {
-                mkdir('uploads', 0777, true);
+                mkdir('uploads', 0755, true);
             }
             
             $new_filename = "user_" . $user_id . "_" . time() . "." . $ext;
@@ -44,7 +46,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     $sql = "UPDATE users SET name = ?, weight = ?, height = ?, age = ? $avatar_sql_snippet WHERE id = ?";
     $stmt = $conn->prepare($sql);
-    $stmt->bind_param("sdiii", $name, $weight, $height, $age, $user_id);
+    $stmt->bind_param("sddii", $name, $weight, $height, $age, $user_id);
     
     if ($stmt->execute()) {
         $_SESSION['success_msg'] = "تم تحديث الملف الشخصي بنجاح!";

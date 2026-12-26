@@ -7,7 +7,9 @@
  */
  
 $page_title = 'Happy Meal Planner | الوجبات المحفوظة';
-session_start();
+require 'includes/security.php';
+start_secure_session();
+require_csrf();
 require 'includes/db.php';
 
 if (!isset($_SESSION['user_id'])) {
@@ -145,6 +147,7 @@ include 'includes/header.php';
                                         <?= $parsed['calories']; ?> Kcal
                                     </span>
                                     <form action="saved_meals.php" method="POST" onsubmit="return confirm('هل أنت متأكد من حذف هذه الوجبة؟');" class="m-0">
+                                        <?= csrf_field(); ?>
                                         <input type="hidden" name="delete_meal_id" value="<?= $meal['id']; ?>">
                                         <button type="submit" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer">
                                             <i class="fa-solid fa-trash-can"></i> حذف

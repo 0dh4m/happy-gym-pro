@@ -6,7 +6,9 @@
  * GitHub: https://github.com/0dh4m
  */
 
-session_start();
+require '../includes/security.php';
+start_secure_session();
+require_csrf();
 require '../includes/db.php';
 
 if (!isset($_SESSION['reset_user_id'])) {
@@ -51,6 +53,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 unset($_SESSION['reset_user_id']);
                 unset($_SESSION['reset_target_phone']);
+                unset($_SESSION['reset_attempts']);
 
                 $_SESSION['success_msg'] = "تم تغيير كلمة المرور بنجاح! يمكنك تسجيل الدخول الآن.";
                 header("Location: login.php");
@@ -58,6 +61,19 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             }
         } else {
             $error = "رمز التحقق (OTP) غير صحيح.";
+            $_SESSION['reset_attempts'] = ($_SESSION['reset_attempts'] ?? 0) + 1;
+
+            if ($_SESSION['reset_attempts'] >= 5) {
+                // Too many guesses: cancel the code so a new one has to be requested.
+                $cancel = $conn->prepare("UPDATE users SET reset_otp = NULL WHERE id = ?");
+                $cancel->bind_param("i", $user_id);
+                $cancel->execute();
+                $cancel->close();
+                unset($_SESSION['reset_user_id'], $_SESSION['reset_target_phone'], $_SESSION['reset_attempts']);
+
+                header("Location: forgot_password.php");
+                exit();
+            }
         }
         $stmt->close();
     }
@@ -105,6 +121,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         </div>
 
         <form action="reset_password.php" method="POST" class="space-y-4">
+            <?= csrf_field(); ?>
             <div>
                 <label class="block text-sm text-zinc-400 mb-1">رمز التحقق (OTP):</label>
                 <input type="text" name="otp" maxlength="6" class="input-field px-4 py-3 rounded-xl w-full text-center text-xl font-extrabold tracking-widest text-amber-500" placeholder="123456" required>

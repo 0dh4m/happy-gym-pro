@@ -7,7 +7,9 @@
  */
  
 $page_title = 'Happy Meal Planner | AI Coach';
-session_start();
+require 'includes/security.php';
+start_secure_session();
+require_csrf();
 require 'includes/db.php';
 
 if (!isset($_SESSION['user_id'])) {
@@ -70,6 +72,7 @@ include 'includes/header.php';
             
             <div class="lg:col-span-7 space-y-6">
                 <form action="process.php" method="POST" enctype="multipart/form-data" id="mealForm" class="glass-panel p-6 sm:p-8 space-y-6">
+                    <?= csrf_field(); ?>
                     
                     <h3 class="text-lg font-bold text-amber-500 border-b border-white/10 pb-2 flex items-center gap-2">
                         <i class="fa-solid fa-fire"></i> تحديد السعرات والمكونات
@@ -193,6 +196,7 @@ include 'includes/header.php';
                         
                         <?php if(isset($_SESSION['ai_result'])): ?>
                             <form action="index.php" method="POST">
+                                <?= csrf_field(); ?>
                                 <input type="hidden" name="save_manual_meal" value="1">
                                 <input type="hidden" name="meal_name" value="<?= htmlspecialchars($_SESSION['generated_meal_name'] ?? 'وجبة مخصصة'); ?>">
                                 <input type="hidden" name="calories" value="<?= htmlspecialchars($_SESSION['generated_meal_calories'] ?? 700); ?>">

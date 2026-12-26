@@ -7,7 +7,9 @@
  */
  
 $page_title = 'Happy Meal Planner | حاسبة السعرات';
-session_start();
+require 'includes/security.php';
+start_secure_session();
+require_csrf();
 require 'includes/db.php';
 
 if (!isset($_SESSION['user_id'])) {
@@ -62,7 +64,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['calculate_macros'])) {
     $carbs = ($targetCalories - (($protein * 4) + ($fat * 9))) / 4;
 
     $stmt = $conn->prepare("UPDATE users SET weight = ?, height = ?, age = ?, gender = ?, activity = ?, fitness_goal = ? WHERE id = ?");
-    $stmt->bind_param("dddsisi", $weight, $height, $age, $gender, $activity, $fitnessGoal, $user_id);
+    $stmt->bind_param("ddisdsi", $weight, $height, $age, $gender, $activity, $fitnessGoal, $user_id);
     $stmt->execute();
     $stmt->close();
 
@@ -92,6 +94,7 @@ include 'includes/header.php';
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
             <form action="calculator.php" method="POST" class="glass-panel p-8 md:col-span-7 space-y-5">
+                <?= csrf_field(); ?>
                 <h3 class="text-lg font-bold text-amber-500 mb-4 border-b border-white/10 pb-2 flex items-center gap-2">
                     <i class="fa-solid fa-sliders"></i> أدخل بياناتك البدنية
                 </h3>

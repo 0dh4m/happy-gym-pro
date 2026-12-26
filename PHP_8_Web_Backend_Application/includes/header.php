@@ -11,6 +11,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= csrf_token(); ?>">
     <title><?= $page_title ?? 'Happy Meal Planner' ?></title>
     
     <link rel="icon" type="image/png" href="uploads/logo.png?v=3">
@@ -95,6 +96,7 @@
             </div>
 
             <form action="update_profile.php" method="POST" enctype="multipart/form-data" class="space-y-4 text-sm">
+                <?= csrf_field(); ?>
                 <div>
                     <label class="block text-zinc-400 mb-1">الاسم الكامل:</label>
                     <input type="text" name="name" value="<?= htmlspecialchars($user_name ?? ''); ?>" class="input-field w-full px-4 py-2.5 rounded-xl profile-input" disabled required>
