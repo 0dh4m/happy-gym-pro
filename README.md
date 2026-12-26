@@ -120,6 +120,12 @@ HAPPY_GYM_DB_HOST=localhost
 HAPPY_GYM_DB_USER=root
 HAPPY_GYM_DB_PASS=
 HAPPY_GYM_DB_NAME=gym_db
+
+# Optional: WhatsApp messages through a local OpenWA server
+OPENWA_URL=http://localhost:2785
+OPENWA_SESSION_ID=
+OPENWA_API_KEY=
+HAPPY_GYM_ADMIN_WHATSAPP=      # number that is told about new sign-ups
 ```
 
 ### 2. PHP Web Application
@@ -131,7 +137,7 @@ cd PHP_8_Web_Backend_Application
 php -S localhost:8000
 ```
 
-Open `http://localhost:8000`. Set `GEMINI_API_KEY` in your environment (or edit `chat_process.php` / `process.php`) before using the AI features.
+Open `http://localhost:8000`. Set `GEMINI_API_KEY` in your environment before using the AI features.
 
 ### 3. C# WPF Desktop App
 
@@ -158,6 +164,9 @@ The service starts on `http://localhost:3000`.
 ## 🔐 Configuration Notes
 
 - API keys are **placeholders** in the source (`YOUR_GEMINI_API_KEY_HERE`, `YOUR_OPENWA_API_KEY_HERE`). Never commit real keys.
+- Every form carries a CSRF token, and the AI chat requires a signed-in user.
+- A password reset code is cancelled after 5 wrong guesses, and a new one can be requested once a minute.
+- Requests to Gemini verify the server certificate.
 - The PHP application stores hashed passwords with `password_hash()` and verifies them with `password_verify()`.
 - OTP reset codes are stored in `users.reset_otp` with a `reset_otp_expiry` timestamp.
 

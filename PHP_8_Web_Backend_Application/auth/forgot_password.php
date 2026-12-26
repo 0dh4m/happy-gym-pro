@@ -6,9 +6,10 @@
  * GitHub: https://github.com/0dh4m
  */
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require '../includes/security.php';
+require '../includes/whatsapp.php';
+start_secure_session();
+require_csrf();
 require '../includes/db.php';
 
 $error = '';
@@ -93,35 +94,13 @@ $countries = [
 ];
 
 function sendWhatsAppOTP($toPhone, $otpCode) {
-    $cleanPhone = preg_replace('/[^0-9]/', '', $toPhone);
-    $chatId = $cleanPhone . '@c.us';
-
-    $sessionId = 'ba9e08f8-5803-41b6-90e8-c7f0d653be6f';
-    $apiUrl = 'http://localhost:2785/api/sessions/' . $sessionId . '/messages/send-text';
-    $apiKey = 'YOUR_OPENWA_API_KEY_HERE';
-
     $message = "🔐 *رمز استرجاع الحساب - Happy Meal Planner PRO*\n\n"
              . "رمز التحقق (OTP) الخاص بك هو:\n"
              . "👉 *" . $otpCode . "*\n\n"
              . "⏳ هذا الرمز صالح لمدة 10 دقائق فقط.\n"
              . "⚠️ لا تشارك هذا الرمز مع أي شخص.";
 
-    $data = ['chatId' => $chatId, 'text' => $message];
-
-    $ch = curl_init($apiUrl);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        'Content-Type: application/json',
-        'x-api-key: ' . $apiKey,
-        'Authorization: Bearer ' . $apiKey
-    ]);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 5);
-    $response = curl_exec($ch);
-    curl_close($ch);
-
-    return $response;
+    return send_whatsapp($toPhone, $message);
 }
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
@@ -138,28 +117,35 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (empty($clean_local_phone)) {
         $error = "يرجى إدخال رقم الهاتف.";
     } else {
-        $stmt = $conn->prepare("SELECT id, name, phone FROM users WHERE phone = ?");
+        $stmt = $conn->prepare("SELECT id, name, phone, reset_otp_expiry FROM users WHERE phone = ?");
         $stmt->bind_param("s", $full_phone);
         $stmt->execute();
         $res = $stmt->get_result();
 
         if ($res && $res->num_rows > 0) {
             $user = $res->fetch_assoc();
-            $otp = strval(random_int(100000, 999999));
-            $expiry = date('Y-m-d H:i:s', strtotime('+10 minutes'));
 
-            $update = $conn->prepare("UPDATE users SET reset_otp = ?, reset_otp_expiry = ? WHERE id = ?");
-            $update->bind_param("ssi", $otp, $expiry, $user['id']);
-            $update->execute();
-            $update->close();
+            // A code lasts 10 minutes, so an expiry more than 9 minutes away means it was sent under a minute ago.
+            if ($user['reset_otp_expiry'] !== null && strtotime($user['reset_otp_expiry']) > time() + 540) {
+                $error = "تم إرسال رمز قبل قليل. انتظر دقيقة ثم حاول مجدداً.";
+            } else {
+                $otp = strval(random_int(100000, 999999));
+                $expiry = date('Y-m-d H:i:s', strtotime('+10 minutes'));
 
-            sendWhatsAppOTP($full_phone, $otp);
+                $update = $conn->prepare("UPDATE users SET reset_otp = ?, reset_otp_expiry = ? WHERE id = ?");
+                $update->bind_param("ssi", $otp, $expiry, $user['id']);
+                $update->execute();
+                $update->close();
 
-            $_SESSION['reset_user_id'] = $user['id'];
-            $_SESSION['reset_target_phone'] = '+' . $full_phone;
+                sendWhatsAppOTP($full_phone, $otp);
 
-            header("Location: reset_password.php");
-            exit();
+                $_SESSION['reset_user_id'] = $user['id'];
+                $_SESSION['reset_attempts'] = 0;
+                $_SESSION['reset_target_phone'] = '+' . $full_phone;
+
+                header("Location: reset_password.php");
+                exit();
+            }
         } else {
             $error = "لم يتم العثور على أي حساب مسجل بهذا الرقم.";
         }
@@ -209,6 +195,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         </div>
 
         <form action="forgot_password.php" method="POST" class="space-y-4">
+            <?= csrf_field(); ?>
             <div>
                 <label class="block text-sm text-zinc-400 mb-1">رقم الواتساب المسجل:</label>
                 <div class="flex gap-2" dir="ltr">

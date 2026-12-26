@@ -152,6 +152,7 @@ async function sendChat() {
     try {
         const formData = new FormData();
         formData.append("question", userQuestion);
+        formData.append("csrf_token", document.querySelector('meta[name="csrf-token"]')?.content ?? "");
         const res = await fetch("chat_process.php", { method: "POST", body: formData });
         if (res.ok) { responseBox.innerHTML = await res.text(); } 
         else { responseBox.innerHTML = "حدث خطأ في الاتصال بالمدرب الذكي. يرجى المحاولة لاحقاً."; }

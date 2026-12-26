@@ -6,7 +6,9 @@
  * GitHub: https://github.com/0dh4m
  */
 
-session_start();
+require '../includes/security.php';
+start_secure_session();
+$_SESSION = [];
 session_destroy();
 header("Location: login.php");
 exit();

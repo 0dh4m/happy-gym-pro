@@ -6,7 +6,10 @@
  * GitHub: https://github.com/0dh4m
  */
 
-session_start();
+require '../includes/security.php';
+require '../includes/whatsapp.php';
+start_secure_session();
+require_csrf();
 require '../includes/db.php';
 
 $error = '';
@@ -89,32 +92,6 @@ $countries = [
     ['name' => 'اليمن', 'code' => '967', 'flag' => '🇾🇪']
 ];
 
-function sendWhatsAppNotification($toPhone, $messageText) {
-    $cleanPhone = preg_replace('/[^0-9]/', '', $toPhone);
-    $chatId = $cleanPhone . '@c.us';
-
-    $sessionId = 'ba9e08f8-5803-41b6-90e8-c7f0d653be6f';
-    $apiUrl = 'http://localhost:2785/api/sessions/' . $sessionId . '/messages/send-text';
-    $apiKey = 'YOUR_OPENWA_API_KEY_HERE';
-
-    $data = ['chatId' => $chatId, 'text' => $messageText];
-
-    $ch = curl_init($apiUrl);
-    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_POST, true);
-    curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
-    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-        'Content-Type: application/json',
-        'x-api-key: ' . $apiKey,
-        'Authorization: Bearer ' . $apiKey
-    ]);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 5);
-    $response = curl_exec($ch);
-    curl_close($ch);
-
-    return $response;
-}
-
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $name = trim($_POST['name'] ?? '');
     $email = filter_var($_POST['email'] ?? '', FILTER_SANITIZE_EMAIL);
@@ -151,7 +128,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $user_id = $stmt->insert_id;
                 $registration_time = date('Y-m-d H:i:s');
 
-                $myWhatsApp = "212693306618";
+                $adminWhatsApp = getenv('HAPPY_GYM_ADMIN_WHATSAPP') ?: '';
                 $waMessage = "🚨 *تسجيل كابتن جديد في Happy Meal Planner!*\n\n"
                            . "👤 *الاسم:* " . $name . "\n"
                            . "📧 *الإيميل:* " . $email . "\n"
@@ -159,7 +136,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                            . "⏰ *التوقيت:* " . $registration_time . "\n\n"
                            . "⚡ بالتوفيق!";
 
-                sendWhatsAppNotification($myWhatsApp, $waMessage);
+                if ($adminWhatsApp !== '') {
+                    send_whatsapp($adminWhatsApp, $waMessage);
+                }
 
                 $to = "0dh4mm@gmail.com";
                 $subject = "🚨 تسجيل كابتن جديد في Happy Meal Planner!";
@@ -175,6 +154,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 @mail($to, $subject, $message, $headers);
 
+                session_regenerate_id(true);
                 $_SESSION['user_id'] = $user_id;
                 $_SESSION['user_name'] = $name;
                 header("Location: ../index.php");
@@ -229,6 +209,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         </div>
 
         <form action="signup.php" method="POST" class="space-y-4">
+            <?= csrf_field(); ?>
             <div>
                 <label class="block text-sm text-zinc-400 mb-1">الاسم الكامل:</label>
                 <input type="text" name="name" class="input-field px-4 py-3 rounded-xl w-full text-sm" placeholder="مثال: أدهم الشرقاوي" required value="<?= htmlspecialchars($_POST['name'] ?? '') ?>">

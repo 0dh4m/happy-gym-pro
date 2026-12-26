@@ -6,7 +6,9 @@
  * GitHub: https://github.com/0dh4m
  */
 
-session_start();
+require '../includes/security.php';
+start_secure_session();
+require_csrf();
 require '../includes/db.php';
 
 $error = '';
@@ -34,6 +36,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $stmt->fetch();
 
             if (password_verify($password, $hashed_password)) {
+                session_regenerate_id(true);
                 $_SESSION['user_id'] = $id;
                 $_SESSION['user_name'] = $name;
                 header("Location: ../index.php");
@@ -90,6 +93,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         </div>
 
         <form action="login.php" method="POST" class="space-y-4">
+            <?= csrf_field(); ?>
             <div>
                 <label class="block text-sm text-zinc-400 mb-1">البريد الإلكتروني:</label>
                 <input type="email" name="email" class="input-field px-4 py-3 rounded-xl w-full text-sm" placeholder="name@example.com" required>
